@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Activités – La Fourmi{% endblock %}
+{% block extra_css %}
+<style>
+.board-tile {
+  display: block; border-radius: 8px; padding: 1rem 1.1rem; min-height: 100px;
+  color: #fff; text-decoration: none; background: #111;
+  transition: transform .12s, box-shadow .12s;
+}
+.board-tile:hover { color: #fff; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.2); }
+.bg-blue, .bg-green, .bg-orange, .bg-purple, .bg-dark { background: #111 !important; }
+.group-actions button {
+  border: 1px solid #111; background: #fff; color: #111;
+  width: 28px; height: 28px; border-radius: 4px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.group-actions button:hover { background: #111; color: #fff; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h2 class="page-title mb-0"><i class="bi bi-kanban"></i> Activités</h2>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-dark btn-sm" data-bs-toggle="modal" data-bs-target="#newGroupModal">
+      <i class="bi bi-folder-plus"></i> Nouveau groupe
+    </button>
+    <button class="btn btn-dark btn-sm" data-bs-toggle="modal" data-bs-target="#newBoardModal">
+      <i class="bi bi-plus-lg"></i> Nouveau tableau
+    </button>
+  </div>
+</div>
+
+<div class="row g-3" id="boardContainer">
+  {% for group in groups %}
+  <div class="col-12 group-section" data-group-id="{{ group.id }}">
+    <h5 class="mb-2 d-flex align-items-center gap-2">
+      <span class="group-name">{{ group.name }}</span>
+      <span class="group-actions">
+        <button type="button" class="btn-rename-group" title="Renommer" data-id="{{ group.id }}" data-name="{{ group.name }}">
+          <i class="bi bi-pencil"></i>
+        </button>
+        <button type="button" class="btn-delete-group" title="Supprimer le groupe" data-id="{{ group.id }}" data-name="{{ group.name }}">
+          <i class="bi bi-trash"></i>
+        </button>
+      </span>
+    </h5>
+    <div class="row g-3 board-list" data-group-id="{{ group.id }}">
+      {% for b in group.boards|rejectattr('is_archived')|sort(attribute='name') %}
+      <div class="col-6 col-md-4 col-lg-3 board-item" data-board-id="{{ b.id }}">
+        <a href="{{ url_for('projects.view_board', board_id=b.id) }}" class="board-tile text-decoration-none">
+          <div class="fw-semibold">{{ b.name }}</div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  {% if ungrouped %}
+  <div class="col-12 group-section" data-group-id="">
+    <h5 class="mb-2 text-muted">Sans groupe</h5>
+    <div class="row g-3 board-list" data-group-id="">
+      {% for b in ungrouped|sort(attribute='name') %}
+      <div class="col-6 col-md-4 col-lg-3 board-item" data-board-id="{{ b.id }}">
+        <div class="board-tile">
+          <a href="{{ url_for('projects.view_board', board_id=b.id) }}" class="text-white text-decoration-none">
+            <div class="fw-semibold">{{ b.name }}</div>
+          </a>
+          <select class="form-select form-select-sm mt-2 assign-group-select"
+                  style="background:#333;color:#fff;border:1px solid #555;font-size:0.75rem"
+                  data-board-id="{{ b.id }}">
+            <option value="">— Groupe —</option>
+            {% for g in groups %}
+            <option value="{{ g.id }}">{{ g.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+(function() {
+  function renameGroup(id, current) {
+    var name = prompt('Nouveau nom du groupe :', current || '');
+    if (!name || !name.trim() || name.trim() === current) return;
+    fetch('/projects/groups/' + id + '/rename', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: JSON.stringify({name: name.trim()})
+    }).then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (d && d.ok) location.reload();
+        else alert((d && d.error) || 'Erreur lors du renommage');
+      })
+      .catch(function() { alert('Erreur réseau'); });
+  }
+  function deleteGroup(id, name) {
+    if (!confirm('Supprimer le groupe « ' + name + ' » ?\nLes tableaux ne seront pas supprimés (ils passent en « Sans groupe »).')) return;
+    fetch('/projects/groups/' + id + '/delete', {
+      method: 'POST',
+      headers: {'Accept': 'application/json'}
+    }).then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (d && d.ok) location.reload();
+        else alert((d && d.error) || 'Erreur lors de la suppression');
+      })
+      .catch(function() { alert('Erreur réseau'); });
+  }
+  document.querySelectorAll('.btn-rename-group').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      renameGroup(btn.getAttribute('data-id'), btn.getAttribute('data-name'));
+    });
+  });
+  document.querySelectorAll('.btn-delete-group').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      deleteGroup(btn.getAttribute('data-id'), btn.getAttribute('data-name'));
+    });
+  });
+  document.querySelectorAll('.assign-group-select').forEach(function(sel) {
+    sel.addEventListener('change', function() {
+      var boardId = sel.getAttribute('data-board-id');
+      fetch('/projects/' + boardId + '/group', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({group_id: sel.value || null})
+      }).then(function() { location.reload(); });
+    });
+  });
+  document.querySelectorAll('.board-list').forEach(function(list) {
+    if (typeof Sortable === 'undefined') return;
+    new Sortable(list, {
+      group: 'boards',
+      animation: 150,
+      filter: 'button, select, a',
+      preventOnFilter: false,
+      onEnd: function(evt) {
+        var items = [].slice.call(evt.to.querySelectorAll('.board-item'));
+        var order = items.map(function(el, i) {
+          return {id: parseInt(el.dataset.boardId, 10), position: i, group_id: evt.to.dataset.groupId || null};
+        });
+        fetch('/projects/reorder', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({order: order})
+        });
+      }
+    });
+  });
+})();
+</script>
+
+<!-- Modal nouveau groupe -->
+<div class="modal fade" id="newGroupModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="POST" action="{{ url_for('projects.new_group') }}" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Nouveau groupe</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="text" name="name" class="form-control" placeholder="Nom du groupe" required autocomplete="off">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-dark">Créer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal nouveau tableau -->
+<div class="modal fade" id="newBoardModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form autocomplete="off" method="POST" action="{{ url_for('projects.new_board') }}" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Créer un tableau</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Titre</label>
+          <input type="text" autocomplete="off" name="name" class="form-control" required autofocus>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-dark">Créer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

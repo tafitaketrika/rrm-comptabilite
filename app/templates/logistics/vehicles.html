@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Véhicules – Logistique{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="page-title mb-0"><i class="bi bi-truck"></i> Véhicules</h2>
+  <a href="{{ url_for('logistics.carnet') }}" class="btn btn-outline-secondary btn-sm">← Carnet</a>
+</div>
+
+<form method="post" class="card shadow-sm border-0 mb-3">
+  <div class="card-body row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small">Nom *</label>
+      <input type="text" name="name" class="form-control form-control-sm" required autocomplete="off">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small">Immatriculation</label>
+      <input type="text" name="plate" class="form-control form-control-sm" autocomplete="off">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small">Type</label>
+      <input type="text" name="type" class="form-control form-control-sm" placeholder="Voiture, camion…" autocomplete="off">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small">Statut</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="disponible">Disponible</option>
+        <option value="en_mission">En mission</option>
+        <option value="maintenance">Maintenance</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary btn-sm">Ajouter</button>
+    </div>
+  </div>
+</form>
+
+<table class="table table-sm table-hover bg-white shadow-sm">
+  <thead class="table-light">
+    <tr><th>Nom</th><th>Immatriculation</th><th>Type</th><th>Statut</th></tr>
+  </thead>
+  <tbody>
+    {% for v in items %}
+    <tr>
+      <td>{{ v.name }}</td>
+      <td>{{ v.plate or '—' }}</td>
+      <td>{{ v.type or '—' }}</td>
+      <td>
+        {% if v.status == 'disponible' %}<span class="badge bg-success">Disponible</span>
+        {% elif v.status == 'en_mission' %}<span class="badge bg-primary">En mission</span>
+        {% else %}<span class="badge bg-warning text-dark">Maintenance</span>{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4" class="text-muted text-center">Aucun véhicule.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
