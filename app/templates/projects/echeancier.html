@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Échéancier – Planification{% endblock %}
+{% block extra_css %}
+<style>
+.ech-section { margin-bottom: 1.5rem; }
+.ech-section h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem; }
+.ech-item {
+  background: #fff; border-radius: 8px; padding: 10px 14px; margin-bottom: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06); border-left: 4px solid #6c757d;
+  display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit;
+}
+.ech-item:hover { background: #f8f9fa; }
+.ech-item.overdue { border-left-color: #eb5a46; }
+.ech-item.today { border-left-color: #ff9f1a; }
+.ech-item.week { border-left-color: #0079bf; }
+.ech-item .date { font-size: 0.8rem; font-weight: 600; min-width: 70px; }
+.ech-item .meta { font-size: 0.75rem; color: #6b778c; }
+.ech-empty { color: #6b778c; font-size: 0.85rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h2 class="page-title mb-0"><i class="bi bi-calendar-check"></i> Échéancier *</h2>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('projects.calendar') }}" class="btn btn-outline-secondary btn-sm">Calendrier</a>
+    <a href="{{ url_for('projects.global_timeline') }}" class="btn btn-outline-secondary btn-sm">Chronogramme</a>
+  </div>
+</div>
+<p class="text-muted small mb-3">Échéances des cartes de vos tableaux. Aujourd’hui : {{ today.strftime('%d/%m/%y') }}.</p>
+
+<div class="ech-section">
+  <h3 class="text-danger"><i class="bi bi-exclamation-triangle"></i> En retard ({{ overdue|length }})</h3>
+  {% if overdue %}
+    {% for i in overdue %}
+    <a class="ech-item overdue" href="{{ url_for('projects.view_board', board_id=i.board_id) }}?highlight={{ i.id }}">
+      <span class="date text-danger">{{ i.due_fmt }}{% if i.due_time %} {{ i.due_time }}{% endif %}</span>
+      <div>
+        <div class="fw-semibold">{{ i.title }}</div>
+        <div class="meta">{{ i.board_name }} · {{ i.list_name }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  {% else %}
+    <p class="ech-empty">Aucune échéance en retard.</p>
+  {% endif %}
+</div>
+
+<div class="ech-section">
+  <h3 class="text-warning"><i class="bi bi-clock"></i> Aujourd’hui ({{ today_list|length }})</h3>
+  {% if today_list %}
+    {% for i in today_list %}
+    <a class="ech-item today" href="{{ url_for('projects.view_board', board_id=i.board_id) }}?highlight={{ i.id }}">
+      <span class="date">{{ i.due_fmt }}{% if i.due_time %} {{ i.due_time }}{% endif %}</span>
+      <div>
+        <div class="fw-semibold">{{ i.title }}</div>
+        <div class="meta">{{ i.board_name }} · {{ i.list_name }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  {% else %}
+    <p class="ech-empty">Rien pour aujourd’hui.</p>
+  {% endif %}
+</div>
+
+<div class="ech-section">
+  <h3 class="text-primary"><i class="bi bi-calendar-week"></i> 7 prochains jours ({{ week|length }})</h3>
+  {% if week %}
+    {% for i in week %}
+    <a class="ech-item week" href="{{ url_for('projects.view_board', board_id=i.board_id) }}?highlight={{ i.id }}">
+      <span class="date">{{ i.due_fmt }}{% if i.due_time %} {{ i.due_time }}{% endif %}</span>
+      <div>
+        <div class="fw-semibold">{{ i.title }}</div>
+        <div class="meta">{{ i.board_name }} · {{ i.list_name }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  {% else %}
+    <p class="ech-empty">Aucune échéance cette semaine.</p>
+  {% endif %}
+</div>
+
+<div class="ech-section">
+  <h3 class="text-secondary"><i class="bi bi-calendar3"></i> Plus tard ({{ later|length }})</h3>
+  {% if later %}
+    {% for i in later %}
+    <a class="ech-item" href="{{ url_for('projects.view_board', board_id=i.board_id) }}?highlight={{ i.id }}">
+      <span class="date">{{ i.due_fmt }}{% if i.due_time %} {{ i.due_time }}{% endif %}</span>
+      <div>
+        <div class="fw-semibold">{{ i.title }}</div>
+        <div class="meta">{{ i.board_name }} · {{ i.list_name }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  {% else %}
+    <p class="ech-empty">Aucune échéance ultérieure.</p>
+  {% endif %}
+</div>
+{% endblock %}

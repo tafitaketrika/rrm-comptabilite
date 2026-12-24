@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Carnet de bord – Logistique{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h2 class="page-title mb-0"><i class="bi bi-journal"></i> Carnet de bord</h2>
+  <div class="d-flex gap-2">
+    {% if current_user.is_admin() or current_user.has_module('logistics') %}
+    <a href="{{ url_for('logistics.vehicles') }}" class="btn btn-outline-secondary btn-sm">Véhicules</a>
+    <a href="{{ url_for('logistics.carnet_new') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Nouvelle entrée</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-sm table-hover align-middle bg-white shadow-sm">
+    <thead class="table-light">
+      <tr>
+        <th>Date</th>
+        <th>Véhicule</th>
+        <th>Chauffeur</th>
+        <th>Destination</th>
+        <th>Objet</th>
+        <th>Km</th>
+        <th>Carburant</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in trips %}
+      <tr>
+        <td>{{ t.date.strftime('%d/%m/%y') }}</td>
+        <td>{{ t.vehicle.name if t.vehicle else '—' }}{% if t.vehicle and t.vehicle.plate %} <span class="text-muted small">({{ t.vehicle.plate }})</span>{% endif %}</td>
+        <td>{{ t.driver or '—' }}</td>
+        <td>{{ t.destination or '—' }}</td>
+        <td class="small">{{ t.purpose or '—' }}</td>
+        <td class="small">
+          {% if t.km_start is not none or t.km_end is not none %}
+            {{ t.km_start or '?' }} → {{ t.km_end or '?' }}
+            {% if t.km_start is not none and t.km_end is not none and t.km_end >= t.km_start %}
+              <span class="text-muted">({{ t.km_end - t.km_start }} km)</span>
+            {% endif %}
+          {% else %}—{% endif %}
+        </td>
+        <td>{% if t.fuel is not none %}{{ t.fuel }}{% else %}—{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-muted text-center py-4">Aucune entrée. Ajoutez d’abord des véhicules si besoin.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

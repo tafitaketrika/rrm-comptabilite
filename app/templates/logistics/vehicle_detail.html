@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% block title %}{{ v.display_title() }} – Véhicules{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+  <div>
+    <h2 class="page-title mb-1 text-uppercase">{{ v.display_title() }}</h2>
+    <div class="text-muted small">
+      {% if v.plate %}<span class="me-2">Plaque : <strong>{{ v.plate }}</strong></span>{% endif %}
+      {% if v.brand or v.model %}<span class="me-2">{{ v.brand or '' }} {{ v.model or '' }}</span>{% endif %}
+      {% if v.odometer is not none %}<span class="me-2">{{ v.odometer }} km</span>{% endif %}
+      <span class="badge bg-dark">{{ v.status_label() }}</span>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('logistics.vehicles') }}" class="btn btn-outline-secondary btn-sm">← Liste</a>
+    {% if can_manage %}
+    <a href="{{ url_for('logistics.vehicle_edit', vid=v.id) }}" class="btn btn-outline-dark btn-sm">Modifier</a>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+  .veh-tabs .nav-link { color: #111 !important; border-color: transparent; }
+  .veh-tabs .nav-link.active { color: #111 !important; font-weight: 600; border-color: #111 #111 #fff !important; background: #fff; }
+  .veh-tabs .nav-link:hover { color: #000 !important; border-color: #ccc #ccc #ddd; }
+</style>
+<ul class="nav nav-tabs veh-tabs mb-3 flex-wrap">
+  <li class="nav-item"><a class="nav-link {% if tab=='mouvements' %}active{% endif %}" href="?tab=mouvements">Carnet de bord / Mouvement</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab=='maintenance' %}active{% endif %}" href="?tab=maintenance">Maintenance</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab=='reparations' %}active{% endif %}" href="?tab=reparations">Réparations</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab=='performance' %}active{% endif %}" href="?tab=performance">Performance</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab=='documents' %}active{% endif %}" href="?tab=documents">Documents</a></li>
+</ul>
+
+{% if tab == 'mouvements' %}
+  {% if can_manage %}
+  <form method="post" action="{{ url_for('logistics.vehicle_trip_add', vid=v.id) }}" class="card border mb-3">
+    <div class="card-header bg-white small fw-semibold">Nouveau mouvement</div>
+    <div class="card-body">
+      <div class="row g-2 mb-2">
+        <div class="col-md-2">
+          <label class="form-label small">Date départ</label>
+          <input type="text" name="date" class="form-control form-control-sm" value="{{ today }}" placeholder="jj/mm/aa" autocomplete="off">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">Date arrivée</label>
+          <input type="text" name="date_end" class="form-control form-control-sm" placeholder="jj/mm/aa" autocomplete="off">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">Chauffeur</label>
+          <input type="text" name="driver" class="form-control form-control-sm" list="driversList" autocomplete="off" placeholder="Personnel / libre">
+          <datalist id="driversList">
+            {% for p in drivers %}<option value="{{ p.nickname or p.full_name }}"></option>{% endfor %}
+          </datalist>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Destination</label>
+          <input type="text" name="destination" class="form-control form-control-sm" autocomplete="off" placeholder="Cartes, tableaux, libre…">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Objet</label>
+          <input type="text" name="purpose" class="form-control form-control-sm" autocomplete="off">
+        </div>
+      </div>
+      <div class="row g-2 mb-2">
+        <div class="col-md-2">
+          <label class="form-label small">Km départ</label>
+          <input type="text" name="km_start" class="form-control form-control-sm" value="{{ v.odometer if v.odometer is not none else '' }}" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">Km arrivée</label>
+          <input type="text" name="km_end" class="form-control form-control-sm" inputmode="numeric" autocomplete="off">
+        </div>
+      </div>
+      <div class="border rounded p-2 mb-2">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <div class="small fw-semibold">Carburant</div>
+          <a href="{{ url_for('journal.new_entry') }}?ref=veh-{{ v.id }}&desc=Carburant%20{{ v.display_title()|urlencode }}" class="btn btn-outline-dark btn-sm py-0">Brouillard</a>
+        </div>
+        <div class="row g-2">
+          <div class="col-md-2">
+            <label class="form-label small">Km (plein)</label>
+            <input type="text" name="fuel_km" class="form-control form-control-sm" inputmode="numeric" autocomplete="off" placeholder="optionnel">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Litres</label>
+            <input type="text" name="fuel" class="form-control form-control-sm" inputmode="decimal" autocomplete="off">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Coût MGA</label>
+            <input type="text" name="fuel_cost_mga" class="form-control form-control-sm" inputmode="decimal" autocomplete="off">
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-dark btn-sm">Enregistrer le mouvement</button>
+    </div>
+  </form>
+  {% endif %}
+  <div class="table-responsive">
+    <table class="table table-sm table-hover bg-white shadow-sm">
+      <thead class="table-light">
+        <tr>
+          <th>Départ</th><th>Arrivée</th><th>Chauffeur</th><th>Destination</th><th>Km</th><th>Litres</th><th>Coût MGA</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in trips %}
+        <tr>
+          <td>{{ t.date.strftime('%d/%m/%y') if t.date else '—' }}</td>
+          <td>{{ t.date_end.strftime('%d/%m/%y') if t.date_end else '—' }}</td>
+          <td>{{ t.driver or '—' }}</td>
+          <td>{{ t.destination or '—' }}{% if t.purpose %}<div class="small text-muted">{{ t.purpose }}</div>{% endif %}</td>
+          <td class="small">
+            {% if t.km_start is not none or t.km_end is not none %}
+              {{ t.km_start or '?' }} → {{ t.km_end or '?' }}
+              {% if t.km_driven is not none %}<span class="text-muted">({{ t.km_driven }} km)</span>{% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td>{% if t.fuel is not none %}{{ t.fuel }}{% else %}—{% endif %}</td>
+          <td>{{ t.fuel_cost_mga if t.fuel_cost_mga is defined and t.fuel_cost_mga is not none else "—" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-muted text-center py-3">Aucun mouvement.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif tab == 'maintenance' or tab == 'reparations' %}
+  {% set is_rep = (tab == 'reparations') %}
+  {% set rows = reps if is_rep else maints %}
+  {% set total = total_rep if is_rep else total_maint %}
+  {% if can_manage %}
+  <form method="post" action="{{ url_for('logistics.vehicle_maintenance_add', vid=v.id) }}" class="card border mb-3">
+    <div class="card-header bg-white small fw-semibold d-flex justify-content-between align-items-center">
+      <span>{{ 'Nouvelle réparation' if is_rep else 'Nouvelle maintenance' }}</span>
+      <a href="{{ url_for('journal.new_entry') }}?ref=veh-{{ v.id }}&desc={{ ('Réparation' if is_rep else 'Maintenance') }}%20{{ v.display_title()|urlencode }}" class="btn btn-outline-dark btn-sm py-0">Brouillard</a>
+    </div>
+    <div class="card-body row g-2 align-items-end">
+      <input type="hidden" name="kind" value="{{ 'reparation' if is_rep else 'maintenance' }}">
+      <div class="col-md-2">
+        <label class="form-label small">Date</label>
+        <input type="text" name="date" class="form-control form-control-sm" value="{{ today }}" placeholder="jj/mm/aa" autocomplete="off">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Km</label>
+        <input type="text" name="odometer" class="form-control form-control-sm" value="{{ v.odometer if v.odometer is not none else '' }}" inputmode="numeric" autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small">Description *</label>
+        <input type="text" name="description" class="form-control form-control-sm" required autocomplete="off">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Coût MGA</label>
+        <input type="text" name="cost" class="form-control form-control-sm" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-dark btn-sm w-100">+</button>
+      </div>
+    </div>
+  </form>
+  {% endif %}
+  <div class="table-responsive">
+    <table class="table table-sm table-hover bg-white shadow-sm">
+      <thead class="table-light"><tr><th>Date</th><th>Km</th><th>Description</th><th class="text-end">Coût MGA</th></tr></thead>
+      <tbody>
+        {% for m in rows %}
+        <tr>
+          <td>{{ m.date.strftime('%d/%m/%y') if m.date else '—' }}</td>
+          <td>{{ m.odometer if m.odometer is not none else '—' }}</td>
+          <td>{{ m.title }}{% if m.description and m.description != m.title %}<div class="small text-muted">{{ m.description }}</div>{% endif %}</td>
+          <td class="text-end">{% if m.cost is not none %}{{ m.cost }}{% else %}—{% endif %}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-muted text-center py-3">Aucune ligne.</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="fw-semibold">
+          <td colspan="3" class="text-end">TOTAL MGA</td>
+          <td class="text-end">{{ total }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+{% elif tab == 'performance' %}
+  <form method="get" class="card border mb-3">
+    <input type="hidden" name="tab" value="performance">
+    <div class="card-body row g-2 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label small">Du</label>
+        <input type="text" name="from" class="form-control form-control-sm" value="{{ d_from }}" placeholder="jj/mm/aa" autocomplete="off">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Au</label>
+        <input type="text" name="to" class="form-control form-control-sm" value="{{ d_to }}" placeholder="jj/mm/aa" autocomplete="off">
+      </div>
+      <div class="col-md-5 small">
+        <label class="form-label small d-block">Paramètres</label>
+        <label class="me-3"><input type="checkbox" name="p_fuel" value="1" {% if inc_fuel %}checked{% endif %}> Carburant</label>
+        <label class="me-3"><input type="checkbox" name="p_maint" value="1" {% if inc_maint %}checked{% endif %}> Maintenance</label>
+        <label><input type="checkbox" name="p_rep" value="1" {% if inc_rep %}checked{% endif %}> Réparation</label>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-dark btn-sm w-100" type="submit">Calculer</button>
+      </div>
+    </div>
+  </form>
+  <div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card border h-100"><div class="card-body">
+      <div class="text-muted small">Référence km</div>
+      <div class="fs-5 fw-bold">{% if perf.last_odometer is not none %}{{ perf.last_odometer }}{% else %}—{% endif %}</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card border h-100"><div class="card-body">
+      <div class="text-muted small">Km parcourus</div>
+      <div class="fs-5 fw-bold">{{ perf.total_km }}</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card border h-100"><div class="card-body">
+      <div class="text-muted small">Consommation</div>
+      <div class="small">Total L : <strong>{{ perf.total_fuel }}</strong></div>
+      <div class="small">Km/L : <strong>{% if perf.km_per_l is not none %}{{ perf.km_per_l }}{% else %}—{% endif %}</strong></div>
+      <div class="small">L/100km : <strong>{% if perf.avg_l_100 is not none %}{{ perf.avg_l_100 }}{% else %}—{% endif %}</strong></div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card border h-100"><div class="card-body">
+      <div class="text-muted small">Coût</div>
+      <div class="small">Total MGA : <strong>{{ perf.total_cost }}</strong></div>
+      <div class="small">MGA/km : <strong>{% if perf.mga_per_km is not none %}{{ perf.mga_per_km }}{% else %}—{% endif %}</strong></div>
+    </div></div></div>
+  </div>
+
+  <div class="card border mb-3">
+    <div class="card-header bg-white small fw-semibold">Voir opérations (liste)</div>
+    <div class="card-body p-0">
+      <table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th>Date</th><th>Destination</th><th>Km</th><th>L</th><th>Coût</th></tr></thead>
+        <tbody>
+          {% for t in perf.ops %}
+          <tr>
+            <td>{{ t.date.strftime('%d/%m/%y') if t.date else '—' }}</td>
+            <td>{{ t.destination or '—' }}</td>
+            <td>{{ t.km_driven if t.km_driven is not none else '—' }}</td>
+            <td>{{ t.fuel if t.fuel is not none else '—' }}</td>
+            <td>{{ t.fuel_cost_mga if t.fuel_cost_mga is defined and t.fuel_cost_mga is not none else "—" }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-muted text-center">Aucune opération sur la période.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card border">
+    <div class="card-header bg-white small fw-semibold">Notes</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-7">
+          {% if can_manage %}
+          <form method="post" action="{{ url_for('logistics.vehicle_note_add', vid=v.id) }}">
+            <div class="row g-2 mb-2">
+              <div class="col-md-4">
+                <label class="form-label small">Date</label>
+                <input type="text" name="date" class="form-control form-control-sm" value="{{ today }}" placeholder="jj/mm/aa" autocomplete="off">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">Km</label>
+                <input type="text" name="odometer" class="form-control form-control-sm" value="{{ v.odometer if v.odometer is not none else '' }}" placeholder="Km" inputmode="numeric" autocomplete="off">
+              </div>
+            </div>
+            <label class="form-label small">Note</label>
+            <textarea name="body" class="form-control mb-2" rows="5" required placeholder="Note…" autocomplete="off"></textarea>
+            <button class="btn btn-dark btn-sm" type="submit">Ajouter</button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="col-md-5">
+          <div class="small fw-semibold mb-2">Voir notes (liste)</div>
+          <ul class="list-group list-group-flush border rounded">
+            {% for n in notes %}
+            <li class="list-group-item">
+              <span class="text-muted small">{{ n.date.strftime('%d/%m/%y') if n.date else '' }}{% if n.odometer is not none %} · {{ n.odometer }} km{% endif %}</span>
+              <div>{{ n.body }}</div>
+            </li>
+            {% else %}
+            <li class="list-group-item text-muted">Aucune note.</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+{% elif tab == 'documents' %}
+  {% if can_manage %}
+  <form method="post" action="{{ url_for('logistics.vehicle_document_add', vid=v.id) }}" enctype="multipart/form-data" class="card border mb-3">
+    <div class="card-body row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small">Titre *</label>
+        <input type="text" name="title" class="form-control form-control-sm" required autocomplete="off">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Type</label>
+        <select name="doc_type" class="form-select form-select-sm">
+          {% for key, label, _ in doc_types %}
+          <option value="{{ key }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Expiration</label>
+        <input type="text" name="expiry_date" class="form-control form-control-sm" placeholder="jj/mm/aa" autocomplete="off">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Fichier</label>
+        <input type="file" name="file" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-dark btn-sm w-100">Ajouter</button>
+      </div>
+    </div>
+  </form>
+  {% endif %}
+  <div class="table-responsive">
+    <table class="table table-sm table-hover bg-white shadow-sm">
+      <thead class="table-light"><tr><th>Titre</th><th>Type</th><th>Expiration</th><th>Fichier</th></tr></thead>
+      <tbody>
+        {% for d in docs %}
+        <tr>
+          <td>{{ d.title }}</td>
+          <td class="small">{{ d.doc_type or '—' }}</td>
+          <td>{{ d.expiry_date.strftime('%d/%m/%y') if d.expiry_date else '—' }}</td>
+          <td>
+            {% if d.filename %}
+            <a href="{{ url_for('static', filename='uploads/vehicles/' + d.filename) }}" target="_blank">{{ d.original_name or 'Fichier' }}</a>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-muted text-center py-3">Aucun document.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

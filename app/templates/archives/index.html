@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Archives{% endblock %}
+{% block content %}
+<h2 class="page-title mb-3"><i class="bi bi-archive"></i> Archives</h2>
+
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item">
+    <a class="nav-link {% if tab=='cartes' %}active{% endif %}" href="{{ url_for('archives.index', tab='cartes') }}">Cartes ({{ archived_cards|length }})</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if tab=='tableaux' %}active{% endif %}" href="{{ url_for('archives.index', tab='tableaux') }}">Tableaux ({{ archived_boards|length }})</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if tab=='ecritures' %}active{% endif %}" href="{{ url_for('archives.index', tab='ecritures') }}">Écritures annulées ({{ cancelled_entries|length }})</a>
+  </li>
+</ul>
+
+{% if tab == 'cartes' %}
+<table class="table table-sm table-hover bg-white shadow-sm">
+  <thead class="table-light"><tr><th>Titre</th><th>Mise à jour</th><th></th></tr></thead>
+  <tbody>
+    {% for c in archived_cards %}
+    <tr>
+      <td>{{ c.title }}</td>
+      <td class="small">{{ c.updated_at.strftime('%d/%m/%y %H:%M') if c.updated_at else '—' }}</td>
+      <td class="text-end">
+        {% if current_user.is_admin() %}
+        <form method="post" action="{{ url_for('archives.restore_card', card_id=c.id) }}" class="d-inline">
+          <button class="btn btn-sm btn-outline-primary py-0">Restaurer</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="3" class="text-muted text-center">Aucune carte archivée.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% elif tab == 'tableaux' %}
+<table class="table table-sm table-hover bg-white shadow-sm">
+  <thead class="table-light"><tr><th>Nom</th><th></th></tr></thead>
+  <tbody>
+    {% for b in archived_boards %}
+    <tr>
+      <td>{{ b.name }}</td>
+      <td class="text-end">
+        {% if current_user.is_admin() %}
+        <form method="post" action="{{ url_for('archives.restore_board', board_id=b.id) }}" class="d-inline">
+          <button class="btn btn-sm btn-outline-primary py-0">Restaurer</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="2" class="text-muted text-center">Aucun tableau archivé.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% else %}
+<table class="table table-sm table-hover bg-white shadow-sm">
+  <thead class="table-light"><tr><th>Date</th><th>N°</th><th>Libellé</th><th>Statut</th></tr></thead>
+  <tbody>
+    {% for e in cancelled_entries %}
+    <tr>
+      <td>{{ e.entry_date.strftime('%d/%m/%y') if e.entry_date else '—' }}</td>
+      <td>{{ e.entry_number or e.id }}</td>
+      <td>{{ e.description or '—' }}</td>
+      <td><span class="badge bg-secondary">Annulé</span></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4" class="text-muted text-center">Aucune écriture annulée.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

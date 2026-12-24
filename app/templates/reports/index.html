@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Rapports - RRM Antsirabe{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-bar-chart"></i> Rapports</h2>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-0">
+      <div class="card-body">
+        <h5 class="card-title"><i class="bi bi-table"></i> Balance des comptes</h5>
+        <p class="card-text text-muted small">Soldes Débit / Crédit par compte et devise.</p>
+        <a href="{{ url_for('reports.trial_balance') }}" class="btn btn-primary btn-sm">Ouvrir</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-0">
+      <div class="card-body">
+        <h5 class="card-title"><i class="bi bi-graph-up"></i> États financiers</h5>
+        <p class="card-text text-muted small">Synthèse par section du plan comptable.</p>
+        <a href="{{ url_for('reports.etats_financiers') }}" class="btn btn-primary btn-sm">Ouvrir</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-0">
+      <div class="card-body">
+        <h5 class="card-title"><i class="bi bi-cash-stack"></i> Flux de trésorerie</h5>
+        <p class="card-text text-muted small">Mouvements caisse / banque.</p>
+        <a href="{{ url_for('reports.flux_tresorerie') }}" class="btn btn-primary btn-sm">Ouvrir</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-0">
+      <div class="card-body">
+        <h5 class="card-title"><i class="bi bi-journal-check"></i> Comptes rendus d’activité</h5>
+        <p class="card-text text-muted small">Historique des actions sur les cartes.</p>
+        <a href="{{ url_for('reports.comptes_rendus') }}" class="btn btn-primary btn-sm">Ouvrir</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

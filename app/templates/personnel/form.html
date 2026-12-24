@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Modifier{% else %}Nouveau{% endif %} personnel{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="page-title mb-0">
+    <i class="bi bi-person-badge"></i>
+    {% if item %}Modifier la fiche{% else %}Nouvelle fiche personnel{% endif %}
+  </h2>
+  <a href="{{ url_for('personnel.list_personnel') }}" class="btn btn-outline-secondary btn-sm">← Liste</a>
+</div>
+
+<form method="post" class="card shadow-sm border-0">
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Nom complet *</label>
+        <input type="text" name="full_name" class="form-control" required
+               value="{{ item.full_name if item else '' }}" autocomplete="off">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Surnom</label>
+        <input type="text" name="nickname" class="form-control"
+               value="{{ item.nickname if item and item.nickname else '' }}" autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Matricule</label>
+        <input type="text" name="matricule" class="form-control"
+               value="{{ item.matricule if item and item.matricule else '' }}" autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Poste / fonction</label>
+        <input type="text" name="position" class="form-control"
+               value="{{ item.position if item and item.position else '' }}" autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Département</label>
+        <input type="text" name="department" class="form-control"
+               value="{{ item.department if item and item.department else '' }}" autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Téléphone</label>
+        <input type="text" name="phone" class="form-control"
+               value="{{ item.phone if item and item.phone else '' }}" autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">E-mail</label>
+        <input type="email" name="email" class="form-control"
+               value="{{ item.email if item and item.email else '' }}" autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Date d’embauche (jj/mm/aa)</label>
+        <input type="text" name="hire_date" class="form-control" placeholder="jj/mm/aa"
+               value="{% if item and item.hire_date %}{{ item.hire_date.strftime('%d/%m/%y') }}{% endif %}"
+               autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Statut</label>
+        <select name="status" class="form-select">
+          <option value="actif" {% if not item or item.status=='actif' %}selected{% endif %}>Actif</option>
+          <option value="conge" {% if item and item.status=='conge' %}selected{% endif %}>Congé</option>
+          <option value="inactif" {% if item and item.status=='inactif' %}selected{% endif %}>Inactif</option>
+        </select>
+      </div>
+      <div class="col-md-8">
+        <label class="form-label">Compte applicatif lié (optionnel)</label>
+        <select name="user_id" class="form-select">
+          <option value="">— Aucun —</option>
+          {% for u in users %}
+          <option value="{{ u.id }}" {% if item and item.user_id == u.id %}selected{% endif %}>
+            {{ u.display_name() }} ({{ u.username }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Notes</label>
+        <textarea name="notes" class="form-control" rows="3">{{ item.notes if item and item.notes else '' }}</textarea>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex justify-content-between">
+    <div>
+      {% if item %}
+      <button type="submit" formaction="{{ url_for('personnel.delete_personnel', pid=item.id) }}"
+              class="btn btn-outline-danger btn-sm"
+              onclick="return confirm('Supprimer cette fiche ?')">Supprimer</button>
+      {% endif %}
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('personnel.list_personnel') }}" class="btn btn-outline-secondary">Annuler</a>
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
