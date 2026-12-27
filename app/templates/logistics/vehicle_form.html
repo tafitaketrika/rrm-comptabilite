@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Modifier véhicule – Logistique{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="page-title mb-0">Modifier : {{ v.name }}</h2>
+  <a href="{{ url_for('logistics.vehicle_detail', vid=v.id) }}" class="btn btn-outline-secondary btn-sm">← Retour</a>
+</div>
+<form method="post" class="card shadow-sm border">
+  <div class="card-body row g-3">
+    <div class="col-md-3">
+      <label class="form-label">Surnom *</label>
+      <input type="text" name="name" class="form-control" required value="{{ v.name }}" autocomplete="off">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Plaque</label>
+      <input type="text" name="plate" class="form-control" value="{{ v.plate or '' }}" autocomplete="off">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Type</label>
+      <input type="text" name="type" class="form-control" value="{{ v.type or '' }}" autocomplete="off">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Marque</label>
+      <input type="text" name="brand" class="form-control" value="{{ v.brand or '' }}" autocomplete="off">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Modèle</label>
+      <input type="text" name="model" class="form-control" value="{{ v.model or '' }}" autocomplete="off">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Année</label>
+      <input type="text" name="year" class="form-control" value="{{ v.year or '' }}" autocomplete="off" inputmode="numeric">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Carburant</label>
+      <input type="text" name="fuel_type" class="form-control" value="{{ v.fuel_type or '' }}" autocomplete="off">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Compteur (km)</label>
+      <input type="text" name="odometer" class="form-control" value="{{ v.odometer if v.odometer is not none else '' }}" autocomplete="off" inputmode="numeric">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Statut</label>
+      <select name="status" class="form-select">
+        {% for val, lab in [('disponible','Disponible'),('en_mission','En mission'),('maintenance','Maintenance'),('hors_service','Hors service')] %}
+        <option value="{{ val }}" {% if v.status == val %}selected{% endif %}>{{ lab }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12">
+      <label class="form-label">Notes</label>
+      <textarea name="notes" class="form-control" rows="3">{{ v.notes or '' }}</textarea>
+    </div>
+    <div class="col-12">
+      <button type="submit" class="btn btn-dark">Enregistrer</button>
+      <a href="{{ url_for('logistics.vehicle_detail', vid=v.id) }}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </div>
+</form>
+{% endblock %}

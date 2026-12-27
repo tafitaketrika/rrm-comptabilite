@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Comptes rendus d'activité{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="page-title mb-0"><i class="bi bi-journal-check"></i> Comptes rendus d’activité</h2>
+  <a href="{{ url_for('reports.index') }}" class="btn btn-outline-secondary btn-sm">← Rapports</a>
+</div>
+<p class="text-muted small">Historique récent des actions sur les cartes.</p>
+<table class="table table-sm table-hover bg-white shadow-sm">
+  <thead class="table-light">
+    <tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Carte</th><th>Tableau</th></tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td class="small">{{ r.date }}</td>
+      <td>{{ r.user }}</td>
+      <td>{{ r.action }}</td>
+      <td>{{ r.card or '—' }}</td>
+      <td class="small">{{ r.board }}{% if r.list %} · {{ r.list }}{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="text-muted text-center">Aucune activité enregistrée.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

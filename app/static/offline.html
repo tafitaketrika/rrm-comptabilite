@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>Connexion – RRM La Fourmi</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f5f5; color: #111;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; margin: 0; padding: 24px; text-align: center;
+    }
+    .box {
+      background: #fff; border-radius: 12px; padding: 32px 28px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08); max-width: 440px;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 12px; }
+    p { color: #555; font-size: 0.95rem; line-height: 1.5; margin: 0 0 12px; }
+    button, a.btn {
+      background: #111; color: #fff; border: 0; border-radius: 8px;
+      padding: 10px 18px; font-size: 0.95rem; cursor: pointer; margin: 4px;
+      text-decoration: none; display: inline-block;
+    }
+    a.btn.outline { background: #fff; color: #111; border: 1px solid #ccc; }
+    .dot {
+      width: 12px; height: 12px; border-radius: 50%; background: #111;
+      display: inline-block; margin-right: 8px; vertical-align: middle;
+    }
+    .tip { font-size: 0.85rem; color: #666; background: #f8f8f8; border-radius: 8px; padding: 10px; margin-top: 12px; text-align: left; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1><span class="dot"></span> Connexion difficile</h1>
+    <p>Internet peut être OK : le <strong>serveur se réveille</strong> parfois (30–50 s) sur le plan gratuit.</p>
+    <button type="button" onclick="location.href='/'">Réessayer</button>
+    <a class="btn outline" href="/auth/login">Connexion</a>
+    <div class="tip">
+      Attendez ~1 minute puis cliquez <strong>Réessayer</strong>.<br>
+      Pour éviter cette attente : passez le Web Service Render en plan <strong>Starter</strong>.
+    </div>
+  </div>
+  <script>
+    // Si le réseau revient / le serveur répond, redirige automatiquement
+    (function tryWake() {
+      var n = 0;
+      var t = setInterval(function () {
+        n++;
+        fetch('/', { method: 'HEAD', cache: 'no-store' })
+          .then(function (r) {
+            if (r && (r.ok || r.status === 302 || r.status === 301)) {
+              clearInterval(t);
+              location.href = '/';
+            }
+          })
+          .catch(function () {});
+        if (n >= 20) clearInterval(t);
+      }, 3000);
+    })();
+  </script>
+</body>
+</html>
